@@ -229,19 +229,34 @@ function cache(){ try{ localStorage.setItem('tablero',JSON.stringify(S)); }catch
 function setSync(t){ $('#sync').textContent=t; }
 async function load(){
   if(API_URL){
-    try{ setSync('Cargando…'); const r=await fetch(API_URL); S=norm(await r.json()); setSync('Sincronizado'); cache(); return; }
+    try{ setSync('Cargando…'); await flush(); const r=await fetch(API_URL); const j=await r.json(); if(outbox.length){ S=norm(JSON.parse(localStorage.getItem('tablero')||'null')||j); setSync('⚠ Sin guardar ('+outbox.length+') · reintentando'); } else { S=norm(j); setSync('Sincronizado'); } cache(); return; }
     catch(e){ setSync('Sin conexión'); }
   }
   try{ const l=JSON.parse(localStorage.getItem('tablero')||'null'); S=l?norm(l):seed(); }catch(e){ S=seed(); }
   if(!API_URL) setSync('Modo local');
   cache();
 }
-async function remote(body){
-  cache();
-  if(!API_URL) return;
-  try{ setSync('Guardando…'); await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}); setSync('Sincronizado'); }
-  catch(e){ setSync('Sin conexión'); }
+/* cola de escritura: se guarda en el navegador hasta que la hoja confirme, y reintenta */
+let outbox=[]; try{ outbox=JSON.parse(localStorage.getItem('tablero-outbox')||'[]'); }catch(e){}
+let flushing=false;
+const saveOutbox=()=>{ try{ localStorage.setItem('tablero-outbox',JSON.stringify(outbox)); }catch(e){} };
+async function flush(){
+  if(!API_URL||flushing) return; flushing=true;
+  try{
+    while(outbox.length){
+      setSync('Guardando…');
+      try{
+        const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(outbox[0])});
+        const j=await r.json();
+        if(!j||j.ok!==true) throw new Error((j&&j.error)||'respuesta inválida');
+        outbox.shift(); saveOutbox();
+      }catch(e){ setSync('⚠ Sin guardar ('+outbox.length+') · reintentando'); return; }
+    }
+    setSync('Sincronizado');
+  } finally { flushing=false; }
 }
+function remote(body){ cache(); if(!API_URL) return; outbox.push(body); saveOutbox(); return flush(); }
+window.addEventListener('beforeunload',e=>{ if(outbox.length){ e.preventDefault(); e.returnValue=''; } });
 function upsert(k,item){
   const a=S[k], i=a.findIndex(x=>x.id===item.id);
   if(i>=0) a[i]=item; else a.push(item);
@@ -539,7 +554,7 @@ document.addEventListener('drop',e=>{ const c=e.target.closest&&e.target.closest
 (async()=>{
   try{ const th=localStorage.getItem('tablero-theme'); if(th){ document.documentElement.dataset.theme=th; $('#theme').textContent=th==='light'?'Oscuro':'Claro'; } }catch(e){}
   await load(); render();
-  if(API_URL) setInterval(async()=>{ if($('#mbg')||dragId) return; try{ const r=await fetch(API_URL); S=norm(await r.json()); cache(); setSync('Sincronizado'); render(); }catch(e){ setSync('Sin conexión'); } },30000);
+  if(API_URL) setInterval(async()=>{ if($('#mbg')||dragId) return; try{ await flush(); if(outbox.length||flushing) return; const r=await fetch(API_URL); const j=await r.json(); if(outbox.length||flushing||$('#mbg')) return; S=norm(j); cache(); setSync('Sincronizado'); render(); }catch(e){ setSync('Sin conexión'); } },30000);
 })();
 </script>
 </body>
