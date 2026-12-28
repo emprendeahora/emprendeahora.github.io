@@ -4,6 +4,18 @@
   btn.addEventListener('click',function(){var o=nav.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
   document.querySelectorAll('#menu a').forEach(function(a){a.addEventListener('click',function(){nav.classList.remove('open');btn.setAttribute('aria-expanded','false')})});
 
+  mover();
+
+  var cruce=document.getElementById('cruce');
+  if(cruce)cruce.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    cruce.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+    var fila=b.closest('tr'),col=cruce.querySelectorAll('thead tr>*')[b.closest('td').cellIndex];
+    document.getElementById('cruce-c').textContent=fila.querySelector('th').textContent+' + '+col.textContent;
+    document.getElementById('cruce-t2').textContent=b.dataset.t;
+    repetir(document.getElementById('cruce-r'));
+  });
+
   var s=document.getElementById('q-stage');
   if(!s)return;
   var R={
@@ -17,5 +29,47 @@
     document.getElementById('q-title').textContent=r[0];
     document.getElementById('q-text').textContent=r[1];
     var l=document.getElementById('q-link');l.href=r[2];l.textContent=r[3];
+    repetir(document.getElementById('q-result'));
   });
+
+  // Movimiento: solo si la persona no pidió reducirlo. Los estilos están en "v6: movimiento".
+  function mover(){
+    var quieto=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if(quieto||!('IntersectionObserver' in window))return;
+    document.querySelectorAll('.chips,.path,.mock,.result,.svc-list,.steps6,.pasos').forEach(function(g){
+      [].forEach.call(g.children,function(h,i){h.style.setProperty('--i',i)});
+    });
+
+    var ver=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(!e.isIntersecting)return;
+        ver.unobserve(e.target);
+        if(e.target.dataset.fin)contar(e.target);else e.target.classList.add('visto');
+      });
+    },{threshold:.2,rootMargin:'99999px 0px 0px 0px'}); // lo que ya quedó arriba también cuenta como visto
+    document.querySelectorAll('main section:not(.hero):not(.page-hero)').forEach(function(x){
+      x.querySelectorAll('h2,.art').forEach(function(y){y.classList.add('mov');ver.observe(y)});
+      x.querySelectorAll('.svc-list,.steps6,.pasos').forEach(function(y){y.classList.add('fila');ver.observe(y)});
+    });
+    document.querySelectorAll('.stat b,.bignum,.nums b').forEach(function(n){
+      if(/^\d{2,}\+?$/.test(n.textContent)){n.dataset.fin=n.textContent;ver.observe(n)}
+    });
+
+    var panel=document.querySelector('.hero-photo');
+    if(panel&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){
+      var hero=panel.closest('.hero');
+      hero.addEventListener('pointermove',function(e){panel.style.setProperty('--px',(e.clientX/window.innerWidth*2-1).toFixed(2))});
+      hero.addEventListener('pointerleave',function(){panel.style.setProperty('--px',0)});
+    }
+  }
+  function repetir(c){c.classList.remove('cambia');void c.offsetWidth;c.classList.add('cambia')}
+  function contar(n){
+    var fin=n.dataset.fin,tope=parseInt(fin,10),mas=fin.replace(/\d/g,''),t0=null;
+    requestAnimationFrame(function paso(t){
+      t0=t0||t;
+      var p=Math.min((t-t0)/900,1),v=1-Math.pow(1-p,4);
+      n.textContent=p<1?Math.round(tope*v)+mas:fin;
+      if(p<1)requestAnimationFrame(paso);
+    });
+  }
 })();
