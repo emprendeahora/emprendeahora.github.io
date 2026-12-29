@@ -6,6 +6,16 @@
 
   mover();
 
+  // WhatsApp fijo en celular: se guarda mientras ya hay un botón de contacto a la vista
+  var wa=document.querySelector('.wa-fijo');
+  if(wa&&'IntersectionObserver' in window){
+    var cerca=new Set(),obs=new IntersectionObserver(function(es){
+      es.forEach(function(e){cerca[e.isIntersecting?'add':'delete'](e.target)});
+      wa.classList.toggle('guardado',cerca.size>0);
+    });
+    document.querySelectorAll('.hero .ctas,.contact .ctas').forEach(function(x){obs.observe(x)});
+  }
+
   var cruce=document.getElementById('cruce');
   if(cruce)cruce.addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
