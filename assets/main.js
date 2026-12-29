@@ -32,7 +32,7 @@
     'operar':['Programas de mentoría empresarial','Operamos el programa completo y te reportamos el avance de cada empresa atendida.','servicios.html#mentorias','Ver el servicio'],
     'disenar':['Diseño de modelos y rutas formativas','Creamos la metodología, el currículo y el material de tu programa, listos para transferir.','servicios.html#modelos','Ver el servicio'],
     'digital':['Plataformas y herramientas digitales','Plataformas de formación, diagnósticos en línea y tableros de seguimiento a la medida.','servicios.html#digital','Ver el servicio'],
-    'emprendedor':['Programas abiertos','Te contamos qué convocatorias gratuitas están abiertas y cómo inscribirte.','emprendedores.html','Ver convocatorias']
+    'emprendedor':['Próximos programas','Hoy no hay convocatorias abiertas. Escríbenos y te avisamos cuando abra la próxima.','emprendedores.html','Ver próximos programas']
   };
   s.addEventListener('change',function(){
     var r=R[s.value];

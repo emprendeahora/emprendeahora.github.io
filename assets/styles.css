@@ -742,5 +742,7 @@ img.av{width:100%;height:auto;object-fit:cover}
 
   .wa-fijo{display:inline-flex;align-items:center;gap:8px;position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:18;padding:14px 20px;border-radius:99px;background:var(--vivo-d);color:#fff;font:600 16px/1 var(--f-body);text-decoration:none;box-shadow:0 6px 20px rgba(2,38,102,.28);transition:opacity .2s,translate .2s,visibility .2s}
   .wa-fijo svg{width:20px;height:20px}
+  .wa-fijo{animation:asoma .2s 1s backwards}
   .wa-fijo.guardado{opacity:0;visibility:hidden;translate:0 12px}
 }
+@keyframes asoma{from{opacity:0}}
